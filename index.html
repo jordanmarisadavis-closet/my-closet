@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Closet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bone:#EEE9E0;
+    --panel:#F7F4EE;
+    --ink:#2A2620;
+    --ink-soft:#6B6459;
+    --plum:#5B3A4A;
+    --plum-deep:#3E2733;
+    --sage:#7C8570;
+    --line:#DBD3C4;
+    --card:#FFFFFF;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bone);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .display{font-family:'Fraunces',serif;}
+
+  /* ---------- Auth screen ---------- */
+  #auth-screen{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .auth-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:40px 36px;
+    max-width:380px;
+    width:100%;
+    text-align:center;
+  }
+  .auth-card h1{
+    font-size:28px;
+    font-weight:500;
+    font-style:italic;
+    margin:0 0 6px;
+    color:var(--plum-deep);
+  }
+  .auth-card p{
+    color:var(--ink-soft);
+    font-size:14px;
+    margin:0 0 24px;
+    line-height:1.5;
+  }
+  .auth-card input{
+    width:100%;
+    padding:12px 14px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:14px;
+    font-family:inherit;
+    margin-bottom:12px;
+    background:var(--card);
+  }
+  .auth-card button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    background:var(--plum);
+    color:white;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .auth-card button:hover{background:var(--plum-deep);}
+  .auth-msg{font-size:13px;margin-top:14px;color:var(--sage);min-height:18px;}
+
+  /* ---------- App shell ---------- */
+  #app{display:none;}
+  header{
+    background:var(--panel);
+    border-bottom:1px solid var(--line);
+    padding:22px 28px 0;
+    position:sticky;
+    top:0;
+    z-index:10;
+  }
+  .header-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    max-width:1200px;
+    margin:0 auto;
+  }
+  .header-row h1{
+    font-size:26px;
+    font-weight:500;
+    font-style:italic;
+    margin:0;
+    color:var(--plum-deep);
+  }
+  .header-row .sub{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+  .header-actions{display:flex;gap:10px;align-items:center;}
+  .btn{
+    padding:9px 16px;
+    border-radius:20px;
+    border:1px solid var(--line);
+    background:var(--card);
+    font-family:inherit;
+    font-size:13px;
+    font-weight:500;
+    cursor:pointer;
+    color:var(--ink);
+  }
+  .btn.primary{background:var(--plum);color:white;border-color:var(--plum);}
+  .btn.primary:hover{background:var(--plum-deep);}
+  .btn.ghost{background:transparent;color:var(--ink-soft);}
+
+  .tabs{
+    display:flex;
+    gap:4px;
+    max-width:1200px;
+    margin:18px auto 0;
+    overflow-x:auto;
+    padding-bottom:0;
+  }
+  .tab{
+    padding:9px 16px;
+    font-size:12.5px;
+    font-weight:600;
+    letter-spacing:.02em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    border-bottom:2px solid transparent;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .tab.active{color:var(--plum-deep);border-bottom-color:var(--plum);}
+
+  main{max-width:1200px;margin:0 auto;padding:28px;}
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+    gap:18px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  .card .img-wrap{
+    aspect-ratio:3/4;
+    background:var(--panel);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+  .card img{width:100%;height:100%;object-fit:cover;}
+  .img-placeholder{
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-size:13px;
+    color:var(--sage);
+    text-align:center;
+    padding:12px;
+  }
+  .card-body{padding:12px 14px 14px;flex:1;display:flex;flex-direction:column;}
+  .card .brand{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--sage);font-weight:600;}
+  .card .name{font-size:14px;margin:3px 0 2px;line-height:1.3;}
+  .card .meta{font-size:12px;color:var(--ink-soft);}
+  .card-links{margin-top:auto;padding-top:10px;display:flex;gap:8px;}
+  .card-links a, .card-links button{
+    font-size:11.5px;
+    color:var(--plum);
+    text-decoration:none;
+    background:none;
+    border:none;
+    cursor:pointer;
+    font-family:inherit;
+    padding:0;
+  }
+  .empty{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--ink-soft);
+  }
+  .empty .display{font-size:20px;font-style:italic;color:var(--plum-deep);margin-bottom:8px;}
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    display:none;
+    position:fixed;inset:0;
+    background:rgba(42,38,32,.45);
+    align-items:center;justify-content:center;
+    padding:20px;
+    z-index:100;
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    background:var(--panel);
+    border-radius:var(--radius);
+    max-width:520px;
+    width:100%;
+    max-height:88vh;
+    overflow-y:auto;
+    padding:28px;
+  }
+  .modal h2{font-family:'Fraunces',serif;font-style:italic;font-weight:500;font-size:20px;margin:0 0 4px;color:var(--plum-deep);}
+  .modal .sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:18px;}
+  .modal-tabs{display:flex;gap:6px;margin-bottom:18px;}
+  .modal-tab{
+    flex:1;padding:8px;text-align:center;font-size:12.5px;font-weight:600;
+    border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink-soft);
+  }
+  .modal-tab:first-child{border-radius:8px 0 0 8px;}
+  .modal-tab:last-child{border-radius:0 8px 8px 0;}
+  .modal-tab.active{background:var(--plum);color:white;border-color:var(--plum);}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;}
+  .field input, .field select, .field textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;
+    font-family:inherit;font-size:13.5px;background:var(--card);
+  }
+  .field textarea{font-family:'SF Mono',monospace;font-size:12px;min-height:160px;resize:vertical;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .modal-actions{display:flex;gap:10px;margin-top:18px;}
+  .modal-actions .btn{flex:1;}
+  .import-hint{font-size:11.5px;color:var(--sage);margin-top:8px;line-height:1.5;}
+  .status-msg{font-size:12.5px;margin-top:10px;min-height:16px;}
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH SCREEN ============ -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <h1>The Closet</h1>
+    <p>Sign in with your email — we'll send a one-time link, no password needed.</p>
+    <input type="email" id="email-input" placeholder="you@email.com">
+    <button id="send-link-btn">Send me a link</button>
+    <div class="auth-msg" id="auth-msg"></div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <header>
+    <div class="header-row">
+      <div>
+        <h1>The Closet</h1>
+        <div class="sub" id="item-count">0 items</div>
+      </div>
+      <div class="header-actions">
+        <button class="btn primary" id="add-btn">+ Add item</button>
+        <button class="btn ghost" id="signout-btn">Sign out</button>
+      </div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </header>
+  <main>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty-state" style="display:none;">
+      <div class="display">Your closet is empty</div>
+      <div>Add your first piece to get started.</div>
+    </div>
+  </main>
+</div>
+
+<!-- ============ ADD / IMPORT MODAL ============ -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2>Add to your closet</h2>
+    <div class="sub">Add one item by hand, or paste a batch from chat.</div>
+    <div class="modal-tabs">
+      <div class="modal-tab active" data-mode="single">Single item</div>
+      <div class="modal-tab" data-mode="bulk">Bulk paste (JSON)</div>
+    </div>
+
+    <div id="single-form">
+      <div class="row2">
+        <div class="field"><label>Brand</label><input id="f-brand" placeholder="Aritzia"></div>
+        <div class="field"><label>Category</label>
+          <select id="f-category">
+            <option>Tops</option><option>Bottoms</option><option>Dresses</option>
+            <option>Outerwear</option><option>Shoes</option><option>Bags</option>
+            <option>Accessories</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Item name</label><input id="f-name" placeholder="Wilfred Wool Coat"></div>
+      <div class="row2">
+        <div class="field"><label>Color</label><input id="f-color" placeholder="Camel"></div>
+        <div class="field"><label>Date added</label><input id="f-date" type="date"></div>
+      </div>
+      <div class="field"><label>Product URL</label><input id="f-url" placeholder="https://..."></div>
+      <div class="field"><label>Image URL (optional)</label><input id="f-image" placeholder="https://..."></div>
+    </div>
+
+    <div id="bulk-form" style="display:none;">
+      <div class="field">
+        <label>Paste JSON array from chat</label>
+        <textarea id="f-bulk" placeholder='[{"brand":"Uniqlo","name":"Crew Neck Tee","color":"White","category":"Tops","url":"...","image_url":"..."}]'></textarea>
+      </div>
+      <div class="import-hint">
+        In your chat with Claude, once you've shared a batch of product links or screenshots, ask: <em>"give me this batch as a JSON array for my closet importer"</em> — then paste the result here. Existing items with the same URL get updated, not duplicated.
+      </div>
+    </div>
+
+    <div class="status-msg" id="modal-status"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="cancel-btn">Cancel</button>
+      <button class="btn primary" id="save-btn">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =======================================================
+   1) CONFIG — fill these in from your Supabase project
+   (Project Settings → API)
+======================================================= */
+const SUPABASE_URL = "https://ktvhieyyurglaqhsjkje.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_SMZVd9VGbNL0mX0KsgF6Vw_XwrrLKic";
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const CATEGORIES = ["All","Tops","Bottoms","Dresses","Outerwear","Shoes","Bags","Accessories","Other"];
+let activeCategory = "All";
+let items = [];
+
+/* ---------------- AUTH ---------------- */
+document.getElementById('send-link-btn').onclick = async () => {
+  const email = document.getElementById('email-input').value.trim();
+  const msg = document.getElementById('auth-msg');
+  if(!email){ msg.textContent = "Enter your email first."; return; }
+  msg.textContent = "Sending...";
+  const { error } = await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo: window.location.href } });
+  msg.textContent = error ? "Something went wrong — try again." : "Check your email for the link.";
+};
+
+sb.auth.onAuthStateChange((event, session) => {
+  if(session){
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    loadItems();
+  } else {
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('app').style.display = 'none';
+  }
+});
+
+document.getElementById('signout-btn').onclick = () => sb.auth.signOut();
+
+/* ---------------- LOAD + RENDER ---------------- */
+async function loadItems(){
+  const { data, error } = await sb.from('items').select('*').order('date_added', { ascending:false });
+  if(!error) items = data || [];
+  renderTabs();
+  renderGrid();
+}
+
+function renderTabs(){
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const el = document.createElement('div');
+    el.className = 'tab' + (cat === activeCategory ? ' active' : '');
+    el.textContent = cat;
+    el.onclick = () => { activeCategory = cat; renderTabs(); renderGrid(); };
+    tabs.appendChild(el);
+  });
+}
+
+function renderGrid(){
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty-state');
+  const filtered = activeCategory === 'All' ? items : items.filter(i => i.category === activeCategory);
+  document.getElementById('item-count').textContent = items.length + (items.length === 1 ? ' item' : ' items');
+  grid.innerHTML = '';
+  if(filtered.length === 0){ empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  filtered.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="img-wrap">
+        ${item.image_url
+          ? `<img src="${escapeAttr(item.image_url)}" onerror="this.parentElement.innerHTML='<div class=&quot;img-placeholder&quot;>Image not<br>available yet</div>'">`
+          : `<div class="img-placeholder">Image not<br>available yet</div>`}
+      </div>
+      <div class="card-body">
+        <div class="brand">${escapeHtml(item.brand || '')}</div>
+        <div class="name">${escapeHtml(item.name || '')}</div>
+        <div class="meta">${escapeHtml(item.color || '')}</div>
+        <div class="card-links">
+          ${item.url ? `<a href="${escapeAttr(item.url)}" target="_blank">View listing</a>` : ''}
+          <button onclick="deleteItem('${item.id}')">Remove</button>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function escapeHtml(s){ return (s+'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeAttr(s){ return escapeHtml(s); }
+
+async function deleteItem(id){
+  if(!confirm('Remove this item from your closet?')) return;
+  await sb.from('items').delete().eq('id', id);
+  loadItems();
+}
+
+/* ---------------- MODAL ---------------- */
+const overlay = document.getElementById('overlay');
+document.getElementById('add-btn').onclick = () => { overlay.classList.add('show'); document.getElementById('f-date').valueAsDate = new Date(); };
+document.getElementById('cancel-btn').onclick = () => overlay.classList.remove('show');
+
+document.querySelectorAll('.modal-tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const mode = tab.dataset.mode;
+    document.getElementById('single-form').style.display = mode === 'single' ? 'block' : 'none';
+    document.getElementById('bulk-form').style.display = mode === 'bulk' ? 'block' : 'none';
+  };
+});
+
+document.getElementById('save-btn').onclick = async () => {
+  const status = document.getElementById('modal-status');
+  const bulkMode = document.getElementById('bulk-form').style.display !== 'none';
+
+  if(bulkMode){
+    let parsed;
+    try{ parsed = JSON.parse(document.getElementById('f-bulk').value); }
+    catch(e){ status.textContent = 'Could not parse that JSON — check the formatting.'; status.style.color = '#b3543f'; return; }
+    if(!Array.isArray(parsed)){ status.textContent = 'Expected a JSON array of items.'; return; }
+
+    const { data: { user } } = await sb.auth.getUser();
+    const rows = parsed.map(p => ({
+      user_id: user.id,
+      brand: p.brand || '', name: p.name || '', color: p.color || '',
+      category: p.category || 'Other', url: p.url || '', image_url: p.image_url || '',
+      date_added: p.date_added || new Date().toISOString().slice(0,10)
+    }));
+    const { error } = await sb.from('items').upsert(rows, { onConflict: 'user_id,url' });
+    status.style.color = error ? '#b3543f' : '#7C8570';
+    status.textContent = error ? 'Import failed — try again.' : `Imported ${rows.length} item(s).`;
+    if(!error){ loadItems(); setTimeout(()=>overlay.classList.remove('show'), 700); }
+  } else {
+    const { data: { user } } = await sb.auth.getUser();
+    const row = {
+      user_id: user.id,
+      brand: document.getElementById('f-brand').value,
+      name: document.getElementById('f-name').value,
+      color: document.getElementById('f-color').value,
+      category: document.getElementById('f-category').value,
+      url: document.getElementById('f-url').value,
+      image_url: document.getElementById('f-image').value,
+      date_added: document.getElementById('f-date').value || new Date().toISOString().slice(0,10)
+    };
+    const { error } = await sb.from('items').upsert([row], { onConflict: 'user_id,url' });
+    status.style.color = error ? '#b3543f' : '#7C8570';
+    status.textContent = error ? 'Save failed — try again.' : 'Saved.';
+    if(!error){ loadItems(); setTimeout(()=>overlay.classList.remove('show'), 500); }
+  }
+};
+</script>
+</body>
+</html>
